@@ -71,6 +71,9 @@ mkdir -p "$APP_BUNDLE/Contents/Resources"
 cp "$BUILD_DIR/ClipVaultApp" "$APP_BUNDLE/Contents/MacOS/ClipVaultApp"
 chmod +x "$APP_BUNDLE/Contents/MacOS/ClipVaultApp"
 cp "$PROJECT_DIR/Resources/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
+if [[ -f "$PROJECT_DIR/Resources/PrivacyInfo.xcprivacy" ]]; then
+    cp "$PROJECT_DIR/Resources/PrivacyInfo.xcprivacy" "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy"
+fi
 echo -n "APPL????" > "$APP_BUNDLE/Contents/PkgInfo"
 
 echo "==> Firmando bundle ad-hoc (codesign)..."
