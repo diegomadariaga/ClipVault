@@ -8,24 +8,48 @@ BUILD_DIR="$PROJECT_DIR/.build/release-direct"
 DIST_DIR="$PROJECT_DIR/dist"
 APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 INSTALL_TO_APPLICATIONS=false
+APP_VERSION="${VERSION:-1.0.0}"
 
-for arg in "$@"; do
-    case "$arg" in
+while [[ $# -gt 0 ]]; do
+    case "$1" in
         --install)
             INSTALL_TO_APPLICATIONS=true
+            shift
+            ;;
+        --version)
+            if [[ $# -lt 2 || -z "${2:-}" ]]; then
+                echo "Error: --version requiere un valor (ej. --version 1.0.0)" >&2
+                exit 1
+            fi
+            APP_VERSION="$2"
+            shift 2
+            ;;
+        --version=*)
+            APP_VERSION="${1#*=}"
+            if [[ -z "$APP_VERSION" ]]; then
+                echo "Error: --version requiere un valor (ej. --version=1.0.0)" >&2
+                exit 1
+            fi
+            shift
             ;;
         -h|--help)
-            echo "Uso: $0 [--install]"
+            echo "Uso: $0 [--version X.Y.Z] [--install]"
             echo "  Compila ClipVault en modo release sin Xcode usando swiftc y genera dist/ClipVault.app"
-            echo "  --install   Copia ClipVault.app a /Applications/"
+            echo "  --version X.Y.Z  Define CFBundleShortVersionString en Info.plist (por defecto: \$VERSION o 1.0.0)"
+            echo "  --install        Copia ClipVault.app a /Applications/"
             exit 0
             ;;
         *)
-            echo "Opción desconocida: $arg" >&2
+            echo "Opción desconocida: $1" >&2
             exit 1
             ;;
     esac
 done
+
+if [[ ! "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Error: versión inválida '$APP_VERSION'. Usa formato semántico X.Y.Z (ej. 1.0.0)." >&2
+    exit 1
+fi
 
 cd "$PROJECT_DIR"
 SDK="$(xcrun --show-sdk-path)"
@@ -63,7 +87,7 @@ swiftc -O -swift-version 6 -sdk "$SDK" -target "$TARGET" \
     -o "$BUILD_DIR/ClipVaultApp" \
     "${APP_SOURCES[@]}"
 
-echo "==> Ensamblando bundle $APP_BUNDLE..."
+echo "==> Ensamblando bundle $APP_BUNDLE (v$APP_VERSION)..."
 rm -rf "$APP_BUNDLE"
 mkdir -p "$APP_BUNDLE/Contents/MacOS"
 mkdir -p "$APP_BUNDLE/Contents/Resources"
@@ -71,6 +95,7 @@ mkdir -p "$APP_BUNDLE/Contents/Resources"
 cp "$BUILD_DIR/ClipVaultApp" "$APP_BUNDLE/Contents/MacOS/ClipVaultApp"
 chmod +x "$APP_BUNDLE/Contents/MacOS/ClipVaultApp"
 cp "$PROJECT_DIR/Resources/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" "$APP_BUNDLE/Contents/Info.plist"
 if [[ -f "$PROJECT_DIR/Resources/PrivacyInfo.xcprivacy" ]]; then
     cp "$PROJECT_DIR/Resources/PrivacyInfo.xcprivacy" "$APP_BUNDLE/Contents/Resources/PrivacyInfo.xcprivacy"
 fi
